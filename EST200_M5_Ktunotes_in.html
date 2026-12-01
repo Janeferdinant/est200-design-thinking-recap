@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EST200 M5 Ktunotes.in</title>
+<style>
+  :root {
+    --bg: #070b14;
+    --panel: rgba(12, 18, 32, 0.88);
+    --border: rgba(148, 163, 184, 0.22);
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #2dd4bf;
+    --accent2: #60a5fa;
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--text);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+  #stage-wrap {
+    position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 50% 40%, #111a2e 0%, #050810 100%);
+  }
+  canvas#gl-bg, canvas#scene-3d {
+    position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+  }
+  canvas#gl-bg { z-index: 1; }
+  canvas#scene-3d { z-index: 2; cursor: grab; }
+  canvas#scene-3d:active { cursor: grabbing; }
+
+  /* Top Header Bar */
+  #top-bar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 24px;
+    background: linear-gradient(180deg, rgba(5,8,16,0.9) 0%, rgba(5,8,16,0) 100%);
+    transition: opacity 0.4s ease;
+  }
+  .brand-block { display: flex; align-items: center; gap: 12px; }
+  .pill {
+    font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+    padding: 4px 10px; border-radius: 999px;
+    background: rgba(255,255,255,0.08); border: 1px solid var(--border); color: var(--accent);
+  }
+  .doc-title { font-size: 14px; font-weight: 600; color: var(--text); letter-spacing: 0.02em; }
+  .top-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .btn {
+    background: rgba(15, 23, 42, 0.78); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 6px 12px; font-size: 12px; font-weight: 500;
+    cursor: pointer; transition: all 0.2s ease; backdrop-filter: blur(8px);
+  }
+  .btn:hover { border-color: var(--accent); color: #fff; background: rgba(30, 41, 59, 0.92); }
+  .btn.active { background: var(--accent); color: #050810; border-color: var(--accent); font-weight: 700; }
+
+  /* Cinematic Content Overlay */
+  #narrative-hud {
+    position: fixed; left: 32px; top: 84px; max-width: 500px; z-index: 15;
+    pointer-events: none; transition: all 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  #scene-tag {
+    font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--accent); margin-bottom: 8px;
+  }
+  #scene-title {
+    font-size: clamp(24px, 3vw, 38px); font-weight: 800; line-height: 1.12;
+    letter-spacing: -0.02em; margin-bottom: 12px;
+    text-shadow: 0 4px 24px rgba(0,0,0,0.65);
+  }
+  #scene-subtitle {
+    font-size: 15px; line-height: 1.55; color: #cbd5e1;
+    background: rgba(7, 11, 20, 0.62); border-left: 3px solid var(--accent);
+    padding: 12px 16px; border-radius: 0 10px 10px 0; backdrop-filter: blur(8px);
+  }
+  #key-metrics {
+    display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px;
+  }
+  .metric-chip {
+    background: rgba(15, 23, 42, 0.78); border: 1px solid var(--border);
+    padding: 6px 11px; border-radius: 8px; font-size: 12px; color: #e2e8f0;
+    backdrop-filter: blur(8px);
+  }
+  .metric-chip strong { color: var(--accent); font-family: var(--font-mono); }
+
+  /* Subtitle Box */
+  #subtitle-box {
+    position: fixed; left: 50%; transform: translateX(-50%);
+    bottom: 112px; z-index: 18; max-width: 780px; width: 90%;
+    text-align: center; pointer-events: none;
+    transition: opacity 0.25s ease;
+  }
+  #subtitle-text {
+    display: inline-block; padding: 10px 20px; border-radius: 10px;
+    background: rgba(5, 8, 16, 0.86); border: 1px solid rgba(255,255,255,0.12);
+    font-size: 16px; line-height: 1.48; color: #f8fafc;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.5);
+  }
+
+  /* Bottom Control Dock */
+  #controls-dock {
+    position: fixed; left: 0; right: 0; bottom: 30px; z-index: 25;
+    padding: 10px 24px 12px;
+    background: linear-gradient(0deg, rgba(5,8,16,0.95) 0%, rgba(5,8,16,0.75) 75%, rgba(5,8,16,0) 100%);
+    transition: opacity 0.4s ease;
+  }
+  #timeline-row {
+    display: flex; align-items: center; gap: 12px; margin-bottom: 10px;
+  }
+  #timeline-bar {
+    flex: 1; height: 6px; background: rgba(148,163,184,0.22); border-radius: 999px;
+    position: relative; cursor: pointer; overflow: hidden;
+  }
+  #timeline-fill {
+    height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 999px; transition: width 0.2s linear;
+  }
+  .time-label { font-family: var(--font-mono); font-size: 11px; color: var(--muted); min-width: 82px; text-align: center; }
+  #controls-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  }
+  .ctrl-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .chapter-dots { display: flex; gap: 6px; align-items: center; }
+  .dot {
+    width: 10px; height: 10px; border-radius: 999px;
+    background: rgba(148,163,184,0.35); cursor: pointer; transition: all 0.2s;
+    border: none;
+  }
+  .dot.active { width: 26px; background: var(--accent); }
+  select.btn { padding: 5px 8px; }
+
+  /* Persistent Required Footer */
+  #prof-footer {
+    position: fixed; left: 0; right: 0; bottom: 0; height: 30px; z-index: 40;
+    background: rgba(4, 7, 15, 0.96); border-top: 1px solid rgba(148,163,184,0.2);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 24px; font-size: 12px; color: #cbd5e1; letter-spacing: 0.03em;
+  }
+  #prof-footer .prof-name { font-weight: 700; color: var(--accent); }
+  #prof-footer .audio-badge { font-size: 11px; color: var(--muted); }
+
+  /* Start Overlay (Documentary Launch) */
+  #start-overlay {
+    position: fixed; inset: 0; bottom: 30px; z-index: 35;
+    background: radial-gradient(circle at 50% 45%, rgba(15,23,42,0.92), rgba(4,7,15,0.98));
+    display: flex; align-items: center; justify-content: center; padding: 24px;
+    backdrop-filter: blur(12px);
+  }
+  .start-card {
+    max-width: 680px; width: 100%; text-align: center;
+    background: rgba(15, 23, 42, 0.8); border: 1px solid var(--border);
+    border-radius: 20px; padding: 40px 36px; box-shadow: 0 24px 80px rgba(0,0,0,0.65);
+  }
+  .start-card h1 { font-size: clamp(24px, 3.2vw, 34px); font-weight: 800; margin: 14px 0 10px; line-height: 1.2; }
+  .start-card p { color: var(--muted); font-size: 15px; line-height: 1.6; margin-bottom: 24px; }
+  .start-btn {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #050810; border: none; border-radius: 12px;
+    padding: 14px 32px; font-size: 15px; font-weight: 800;
+    cursor: pointer; box-shadow: 0 10px 30px rgba(56, 189, 248, 0.3);
+    transition: transform 0.2s ease;
+  }
+  .start-btn:hover { transform: translateY(-2px); }
+  .disclosure {
+    margin-top: 18px; font-size: 12px; color: #94a3b8;
+    background: rgba(255,255,255,0.04); padding: 10px 14px; border-radius: 10px;
+    border: 1px solid rgba(148,163,184,0.15);
+  }
+
+  /* Side Drawers (Lab & Solved Questions / Transcript / Notes / Overview) */
+  .drawer {
+    position: fixed; top: 64px; right: 20px; bottom: 108px; width: min(460px, calc(100vw - 40px));
+    z-index: 30; background: var(--panel); border: 1px solid var(--border);
+    border-radius: 16px; backdrop-filter: blur(16px);
+    display: none; flex-direction: column; overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+  }
+  .drawer.open { display: flex; }
+  .drawer-head {
+    padding: 14px 18px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .drawer-head h3 { font-size: 14px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 0.06em; }
+  .drawer-body { padding: 16px 18px; overflow-y: auto; flex: 1; font-size: 13.5px; line-height: 1.6; user-select: text; }
+  .qa-card {
+    background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+    border-radius: 12px; padding: 14px; margin-bottom: 12px;
+  }
+  .qa-card h4 { color: var(--accent); font-size: 13.5px; margin-bottom: 6px; }
+  .qa-card p, .qa-card li { color: #e2e8f0; font-size: 13px; }
+  .qa-card ul { padding-left: 18px; margin-top: 6px; }
+  .sim-box {
+    background: rgba(56, 189, 248, 0.07); border: 1px solid rgba(56, 189, 248, 0.3);
+    border-radius: 12px; padding: 14px; margin-bottom: 16px;
+  }
+  .sim-row { display: flex; flex-direction: column; gap: 4px; margin: 10px 0; }
+  .sim-row label { font-size: 12px; color: #cbd5e1; display: flex; justify-content: space-between; }
+  .sim-row input[type=range] { width: 100%; accent-color: var(--accent); }
+  .sim-result {
+    margin-top: 10px; padding: 10px 12px; border-radius: 8px;
+    background: rgba(5,8,16,0.75); font-family: var(--font-mono); font-size: 12.5px; color: var(--accent);
+  }
+  .transcript-item {
+    padding: 10px 12px; border-radius: 8px; margin-bottom: 8px;
+    border: 1px solid transparent; cursor: pointer; background: rgba(255,255,255,0.03);
+  }
+  .transcript-item:hover { border-color: var(--accent); }
+  .transcript-item.active { border-color: var(--accent); background: rgba(56,189,248,0.12); }
+  .search-input {
+    width: 100%; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border);
+    background: rgba(5,8,16,0.8); color: #fff; font-size: 13px; margin-bottom: 12px;
+  }
+  #blackout {
+    position: fixed; inset: 0; bottom: 30px; z-index: 38; background: #000;
+    display: none; align-items: center; justify-content: center; color: #334155; font-size: 13px;
+  }
+  #blackout.on { display: flex; }
+  .hidden-ui { opacity: 0.12; }
+  .hidden-ui:hover { opacity: 1; }
+</style>
+</head>
+<body>
+
+<div id="stage-wrap">
+  <canvas id="gl-bg"></canvas>
+  <canvas id="scene-3d"></canvas>
+</div>
+
+<div id="top-bar">
+  <div class="brand-block">
+    <span class="pill">EST 200 • MODULE 5</span>
+    <span class="doc-title">EST200 M5 Ktunotes.in</span>
+  </div>
+  <div class="top-actions">
+    <button class="btn" id="btn-mode" title="Switch Playback Mode">Mode: Documentary</button>
+    <button class="btn" id="btn-lab">Lab &amp; Solved Qs</button>
+    <button class="btn" id="btn-transcript">Transcript (T)</button>
+    <button class="btn" id="btn-notes">Notes (N)</button>
+    <button class="btn" id="btn-overview">Scenes (O)</button>
+    <button class="btn" id="btn-fs">Fullscreen (F)</button>
+  </div>
+</div>
+
+<div id="narrative-hud">
+  <div id="scene-tag">SCENE 01</div>
+  <h1 id="scene-title">Loading...</h1>
+  <div id="scene-subtitle"></div>
+  <div id="key-metrics"></div>
+</div>
+
+<div id="subtitle-box">
+  <span id="subtitle-text"></span>
+</div>
+
+<div id="controls-dock">
+  <div id="timeline-row">
+    <span class="time-label" id="time-cur">00:00</span>
+    <div id="timeline-bar"><div id="timeline-fill"></div></div>
+    <span class="time-label" id="time-tot">00:00</span>
+  </div>
+  <div id="controls-row">
+    <div class="ctrl-group">
+      <button class="btn active" id="btn-play">Play</button>
+      <button class="btn" id="btn-prev">Prev</button>
+      <button class="btn" id="btn-next">Next</button>
+      <button class="btn" id="btn-restart">Restart (R)</button>
+      <div class="chapter-dots" id="chapter-dots"></div>
+    </div>
+    <div class="ctrl-group">
+      <button class="btn active" id="btn-voice">Voice: ON (V)</button>
+      <button class="btn active" id="btn-cc">CC: ON (C)</button>
+      <select class="btn" id="sel-speed" title="Playback Speed">
+        <option value="0.75">0.75x</option>
+        <option value="1" selected>1.0x</option>
+        <option value="1.25">1.25x</option>
+        <option value="1.5">1.5x</option>
+        <option value="2">2.0x</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+<!-- Drawers -->
+<div class="drawer" id="drawer-lab">
+  <div class="drawer-head">
+    <h3>Interactive Lab &amp; Solved Questions</h3>
+    <button class="btn" onclick="closeDrawers()">Close</button>
+  </div>
+  <div class="drawer-body" id="lab-content"></div>
+</div>
+
+<div class="drawer" id="drawer-transcript">
+  <div class="drawer-head">
+    <h3>Searchable Transcript &amp; Export</h3>
+    <button class="btn" onclick="closeDrawers()">Close</button>
+  </div>
+  <div class="drawer-body">
+    <input type="text" class="search-input" id="transcript-search" placeholder="Search narration text...">
+    <div style="display:flex; gap:6px; margin-bottom:12px;">
+      <button class="btn" onclick="downloadTranscript('txt')">Download TXT</button>
+      <button class="btn" onclick="downloadTranscript('srt')">Download SRT</button>
+      <button class="btn" onclick="downloadTranscript('vtt')">Download VTT</button>
+    </div>
+    <div id="transcript-list"></div>
+  </div>
+</div>
+
+<div class="drawer" id="drawer-notes">
+  <div class="drawer-head">
+    <h3>Presenter Notes &amp; References</h3>
+    <button class="btn" onclick="closeDrawers()">Close</button>
+  </div>
+  <div class="drawer-body" id="notes-content"></div>
+</div>
+
+<div class="drawer" id="drawer-overview">
+  <div class="drawer-head">
+    <h3>Scene Overview</h3>
+    <button class="btn" onclick="closeDrawers()">Close</button>
+  </div>
+  <div class="drawer-body" id="overview-list"></div>
+</div>
+
+<div id="blackout">Black Screen Active — Press B to resume</div>
+
+<div id="start-overlay">
+  <div class="start-card">
+    <span class="pill">EST 200 • MODULE 5 • STANDALONE CINEMATIC VIDEO</span>
+    <h1>EST200 M5 Ktunotes.in</h1>
+    <p>Expediency, Economics & Environment: DFM, DFA, Reliability, Maintainability, Sustainability & LCA, Cost Estimation (BOM), Design Rights, Ethics, and Solved Sample Questions.</p>
+    <button class="start-btn" id="btn-start-video">&#9654; Play Narrated Documentary</button>
+    <div class="disclosure">
+      <strong>Clean Audio Mode:</strong> All background music and ambient noise have been removed for crystal-clear voice-over narration. Narration uses your browser's local Speech Synthesis API (offline-compatible; voice timbre depends on OS voices). Drag the 3D canvas anytime to orbit the model.
+    </div>
+  </div>
+</div>
+
+<footer id="prof-footer">
+  <span class="prof-name">Jane Rose NF,Asst Pro CSE</span>
+  <span class="audio-badge">EST200 M5 Ktunotes.in &bull; Clean Voice-Only Audio (No Background Noise)</span>
+</footer>
+
+<script>
+const MODULE_DATA = {"filename": "EST200_M5_Ktunotes_in.html", "slug": "EST200_M5_Ktunotes_in", "title": "EST200 M5 Ktunotes.in", "badge": "EST 200 • MODULE 5", "accent": "#2dd4bf", "accent2": "#60a5fa", "summary": "Expediency, Economics & Environment: DFM, DFA, Reliability, Maintainability, Sustainability & LCA, Cost Estimation (BOM), Design Rights, Ethics, and Solved Sample Questions.", "references": ["EST200 M5 Ktunotes.in.pdf — KTU Design and Engineering Module 5 (Sharija PM, MES CET)", "Clive L. Dym, Patrick Little, Elizabeth J. Orwin — Engineering Design (Wiley)", "Dr. Sadiq A — Basics of Product Development: Design and Engineering"], "lab": {"type": "cost", "title": "Engineering Economics & Unit Profit Simulator", "desc": "Model how Labor, Materials (BOM), and Overhead determine unit cost—while Market Willingness-to-Pay sets price and profit.", "sliders": [{"id": "labor", "label": "Labor & Fringe Costs", "min": 50, "max": 1000, "step": 25, "val": 250, "unit": "₹"}, {"id": "mat", "label": "Materials (BOM / COTS)", "min": 50, "max": 1500, "step": 25, "val": 400, "unit": "₹"}, {"id": "overhead", "label": "Manufacturing Overhead", "min": 25, "max": 500, "step": 25, "val": 150, "unit": "₹"}, {"id": "price", "label": "Market Selling Price", "min": 200, "max": 3000, "step": 50, "val": 1200, "unit": "₹"}]}, "scenes": [{"title": "Design for Production: DFM & DFA", "summary": "Concurrent teams apply Design for Manufacturing (6 steps) and Design for Assembly (handling & insertion) using commercial off-the-shelf parts to minimize cost and time-to-market.", "visual": "cycle", "nodes": ["1. Estimate Cost", "2. Cut Part Cost", "3. Cut Assembly", "4. Cut Support", "5. Check Objectives", "6. Revise Design"], "chips": [{"k": "DFM", "v": "6-Step Cost Reduction"}, {"k": "DFA", "v": "Handling & Insertion"}], "duration": 25, "narration": "Welcome to EST 200 Module 5: Expediency, Economics, and Environment in Design Engineering. Design for Production starts with Concurrent Engineering. Design for Manufacturing, or DFM, follows six iterative steps to minimize component, assembly, and support costs while preserving quality—often by choosing commercial off-the-shelf parts over custom ones. Design for Assembly, or DFA, streamlines how components are retrieved, oriented, and mated together.", "notes": "Highlight the multidisciplinary DFM team: engineers, manufacturing managers, logistics, cost accountants, and marketing."}, {"title": "Design for Use: Reliability & Maintainability", "summary": "Reliability is the probability of performing under stated conditions; Maintainability is the probability of restoring a failed system within prescribed time via easy access, redundancy, and spares.", "visual": "orbit", "nodes": ["Design for Use", "Reliability", "Stated Conditions", "Maintainability", "Redundancy", "Spare Inventory"], "chips": [{"k": "Reliability", "v": "Prob. of Performance"}, {"k": "Maintainability", "v": "Prob. of Timely Repair"}], "duration": 24, "narration": "Beyond the factory floor, Design for Use ensures long-term dependability. Reliability is defined as the probability that an item will perform its function under stated conditions for a stated measure of use, known as the variate. Maintainability is the probability that a failed system can be restored within a prescribed time—achieved through accessible components, built-in redundancy, predictive maintenance, and planned spare-parts inventory.", "notes": "Clarify that the variate in reliability need not be time (e.g., kilometers driven or switching cycles)."}, {"title": "Design for Sustainability & Life-Cycle Assessment", "summary": "ASME mandates considering environmental impact across air, water, energy, and waste. Life-Cycle Assessment (LCA) executes Inventory Analysis, Impact Analysis, and Improvement Analysis.", "visual": "tree", "nodes": ["Sustainability (LCA)", "1. Inventory Analysis", "2. Impact Analysis", "3. Improvement Analysis", "Air & Water", "Energy & Waste"], "chips": [{"k": "ASME Code", "v": "Environmental Duty"}, {"k": "LCA", "v": "3 Essential Steps"}], "duration": 25, "narration": "Professional bodies like ASME stipulate that engineers must consider environmental impact in every duty—evaluating air quality, water consumption, energy use, and waste generation. Engineers quantify these effects through Environmental Life-Cycle Assessment, or LCA, across three structured steps: Inventory analysis cataloging all material and energy inputs and outputs, Impact analysis evaluating ecological and health consequences, and Improvement analysis identifying concrete ways to reduce harm.", "notes": "Walk through how LCA covers extraction, manufacturing, transport, sale, use, and disposal."}, {"title": "Engineering Economics: Costing, BOM & Pricing", "summary": "Product cost divides into Labor (plus fringe benefits), Materials (tracked via Bill of Materials), and Overhead. Profitability depends on cost, while market price depends on customer willingness to pay.", "visual": "cube", "nodes": ["Total Cost", "Direct Labor", "Fringe Benefits", "Bill of Materials", "COTS Parts", "Overhead", "Market Price"], "chips": [{"k": "BOM", "v": "Parts & Quantities"}, {"k": "Pricing", "v": "Market Willingness"}], "duration": 26, "narration": "Engineering economics breaks product cost into three categories: Labor, including direct wages and indirect fringe benefits; Materials, organized through a Bill of Materials derived from assembly drawings; and Overhead, covering shared factory expenses. Crucially, distinguish design and prototyping costs from mass-production costs—and remember that while costs govern profit, selling price is ultimately set by what the market is willing to pay.", "notes": "Demonstrate the Engineering Economics simulator in the Lab drawer."}, {"title": "Design Rights & Engineering Ethics", "summary": "Design registration protects a product's novel visual look (shapes, logos, UI icons). Ethics defines professional obligations to clients, users, the profession, and the public through Codes of Ethics.", "visual": "prism", "nodes": ["Design Rights", "Novel Visual Look", "UI & Logos", "Codes of Ethics", "Public Safety", "Personal Integrity"], "chips": [{"k": "Design Right", "v": "New + Individual Character"}, {"k": "Ethics", "v": "Responsibility to Society"}], "duration": 25, "narration": "Module 5 concludes with legal protection and moral duty. A Registered Design gives exclusive rights over the visual look of a functional or decorative product—even logos, icons, and user interfaces—provided it is new and has individual character. Above all, engineering ethics reminds us that designed products reshape society. While engineering societies publish Codes of Ethics to guide conflicting loyalties, ethical courage ultimately remains deeply personal.", "notes": "Review the solved Footwear Constraints and Cost Estimation sample questions in the Lab drawer."}], "solvedQuestions": [{"q": "PDF Sample Question 1: Examine changes in footwear design under (1) Production methods, (2) Life span, (3) Reliability, and (4) Environmental factors.", "a": "Design evolution and rationalization across all four constraints:", "points": ["1. Production Methods: Transition from hand-stitched leather (slow, high labor) to automated injection-molded EVA/PU soles and 3D-knitted seamless uppers—reducing part count (DFM/DFA) and assembly time.", "2. Life Span Requirement: Add reinforced toe bumpers, abrasion-resistant carbon-rubber outsoles, and replaceable insoles to extend usable mileage.", "3. Reliability Issues: Replace weak adhesive-only sole bonding with vulcanized or stitched midsole-to-upper locks to prevent delamination in wet or high-flex conditions.", "4. Environmental Factors: Substitute toxic solvent glues with water-based adhesives, use recycled ocean-plastic knit uppers, biodegradable natural rubber, and mono-material recyclable soles."]}, {"q": "PDF Sample Question 2: Describe how to estimate the cost of a design (Electronic Device / Website / Car / Building / Plant) and show how economics influences design.", "a": "Structured Labor + Materials (BOM) + Overhead framework (illustrated using an Electronic Device & Website):", "points": ["Electronic Device Costing: (a) Materials/BOM: PCB, microcontroller, sensors, casing, COTS connectors; (b) Labor: SMT assembly, firmware flashing, QA testing, packaging + fringe benefits; (c) Overhead: Factory rent, test equipment depreciation, utilities.", "Website Costing: (a) Labor: UI/UX designers, frontend/backend developers, QA engineers; (b) Materials/Tools: Domain, cloud hosting, SSL, APIs/licenses; (c) Overhead: Office infrastructure, project management, security compliance.", "Economic Influence on Design: Tight budgets push designers toward COTS parts instead of custom tooling, standardized modular enclosures, simplified assembly (fewer fasteners), and tiered features aligned with target market willingness to pay."]}]};
+
+// ===== STATE =====
+let currentScene = 0;
+let isPlaying = false;
+let voiceEnabled = true;
+let ccEnabled = true;
+let playbackRate = 1.0;
+const modes = ['Documentary', 'Explore', 'Presenter'];
+let modeIdx = 0;
+let sceneElapsed = 0;
+let lastFrameTime = performance.now();
+let rotX = 0.35, rotY = 0.6, isDragging = false, lastMX = 0, lastMY = 0;
+let synth = window.speechSynthesis || null;
+let activeUtterance = null;
+let speechFinished = false;
+
+// ===== WEBGL2 CLEAN SHADER BACKDROP =====
+(function initGLBackdrop() {
+  const canvas = document.getElementById('gl-bg');
+  const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
+  if (!gl) return;
+  const vs = `attribute vec2 p; void main(){ gl_Position = vec4(p, 0.0, 1.0); }`;
+  const fs = `
+    precision mediump float;
+    uniform vec2 u_res;
+    uniform float u_time;
+    uniform vec3 u_c1;
+    uniform vec3 u_c2;
+    void main() {
+      vec2 uv = gl_FragCoord.xy / u_res;
+      float wave = sin(uv.x * 3.0 + u_time * 0.25) * cos(uv.y * 2.5 - u_time * 0.2) * 0.5 + 0.5;
+      vec3 base = vec3(0.025, 0.04, 0.085);
+      vec3 col = mix(base, u_c1 * 0.22, wave * (1.0 - uv.y * 0.6));
+      col += u_c2 * 0.14 * smoothstep(0.9, 0.1, length(uv - vec2(0.68, 0.45)));
+      gl_FragColor = vec4(col, 1.0);
+    }
+  `;
+  function compile(type, src) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    return s;
+  }
+  const prog = gl.createProgram();
+  gl.attachShader(prog, compile(gl.VERTEX_SHADER, vs));
+  gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fs));
+  gl.linkProgram(prog);
+  gl.useProgram(prog);
+
+  const buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(prog, 'p');
+  gl.enableVertexAttribArray(loc);
+  gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+  const uRes = gl.getUniformLocation(prog, 'u_res');
+  const uTime = gl.getUniformLocation(prog, 'u_time');
+  const uC1 = gl.getUniformLocation(prog, 'u_c1');
+  const uC2 = gl.getUniformLocation(prog, 'u_c2');
+
+  function hexToRgb(hex) {
+    const n = parseInt(hex.replace('#',''), 16);
+    return [((n>>16)&255)/255, ((n>>8)&255)/255, (n&255)/255];
+  }
+  const c1 = hexToRgb(MODULE_DATA.accent);
+  const c2 = hexToRgb(MODULE_DATA.accent2);
+
+  function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    gl.viewport(0, 0, canvas.width, canvas.height);
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  function renderGL(t) {
+    gl.uniform2f(uRes, canvas.width, canvas.height);
+    gl.uniform1f(uTime, t * 0.001);
+    gl.uniform3fv(uC1, c1);
+    gl.uniform3fv(uC2, c2);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+    requestAnimationFrame(renderGL);
+  }
+  requestAnimationFrame(renderGL);
+})();
+
+// ===== PROCEDURAL 3D CANVAS ENGINE (100% OFFLINE) =====
+const c3d = document.getElementById('scene-3d');
+const ctx = c3d.getContext('2d');
+function resize3D() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  c3d.width = window.innerWidth * dpr;
+  c3d.height = window.innerHeight * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+resize3D();
+window.addEventListener('resize', resize3D);
+
+c3d.addEventListener('pointerdown', e => { isDragging = true; lastMX = e.clientX; lastMY = e.clientY; });
+window.addEventListener('pointerup', () => isDragging = false);
+window.addEventListener('pointermove', e => {
+  if (!isDragging) return;
+  rotY += (e.clientX - lastMX) * 0.008;
+  rotX += (e.clientY - lastMY) * 0.008;
+  lastMX = e.clientX; lastMY = e.clientY;
+});
+
+function project(x, y, z, cx, cy, scale) {
+  // Rotate around Y then X
+  const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
+  let x1 = x * cosY - z * sinY;
+  let z1 = x * sinY + z * cosY;
+  const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
+  let y2 = y * cosX - z1 * sinX;
+  let z2 = y * sinX + z1 * cosX;
+  const fov = 4.2;
+  const depth = fov / (fov + z2 * 0.45 + 2.2);
+  return { x: cx + x1 * scale * depth, y: cy - y2 * scale * depth, z: z2, d: depth };
+}
+
+function draw3DScene(t) {
+  const w = window.innerWidth, h = window.innerHeight;
+  ctx.clearRect(0, 0, w, h);
+  const cx = w > 900 ? w * 0.67 : w * 0.5;
+  const cy = h * 0.48;
+  const scale = Math.min(w, h) * 0.25;
+  const scene = MODULE_DATA.scenes[currentScene];
+  const visual = scene.visual || 'orbit';
+
+  if (!isDragging) rotY += 0.0045 * playbackRate;
+
+  // Subtle spatial grid floor
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.10)';
+  ctx.lineWidth = 1;
+  for (let i = -4; i <= 4; i++) {
+    const p1 = project(i * 0.6, -1.6, -2.4, cx, cy, scale);
+    const p2 = project(i * 0.6, -1.6, 2.4, cx, cy, scale);
+    ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+    const p3 = project(-2.4, -1.6, i * 0.6, cx, cy, scale);
+    const p4 = project(2.4, -1.6, i * 0.6, cx, cy, scale);
+    ctx.beginPath(); ctx.moveTo(p3.x, p3.y); ctx.lineTo(p4.x, p4.y); ctx.stroke();
+  }
+
+  const nodes = scene.nodes || ['Core', 'Input', 'Process', 'Output'];
+  const pts = [];
+
+  if (visual === 'tree') {
+    // Hierarchical 3D Objective / Process Tree
+    pts.push({ x: 0, y: 1.3, z: 0, label: nodes[0], main: true });
+    const count = nodes.length - 1;
+    for (let i = 0; i < count; i++) {
+      const ang = (i / Math.max(1, count)) * Math.PI * 2 + t * 0.0002;
+      const r = 1.45;
+      pts.push({ x: Math.cos(ang) * r, y: -0.2 + Math.sin(t*0.002 + i)*0.12, z: Math.sin(ang) * r, label: nodes[i+1] });
+    }
+    for (let i = 1; i < pts.length; i++) {
+      const a = project(pts[0].x, pts[0].y, pts[0].z, cx, cy, scale);
+      const b = project(pts[i].x, pts[i].y, pts[i].z, cx, cy, scale);
+      ctx.strokeStyle = MODULE_DATA.accent;
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    }
+  } else if (visual === 'cycle') {
+    // Iterative 3D Loop / Ring
+    const count = nodes.length;
+    for (let i = 0; i < count; i++) {
+      const ang = (i / count) * Math.PI * 2;
+      const r = 1.55;
+      pts.push({
+        x: Math.cos(ang) * r,
+        y: Math.sin(ang * 2 + t * 0.0015) * 0.25,
+        z: Math.sin(ang) * r,
+        label: nodes[i],
+        main: i === Math.floor((t * 0.0006) % count)
+      });
+    }
+    ctx.strokeStyle = MODULE_DATA.accent2;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    pts.forEach((p, idx) => {
+      const pr = project(p.x, p.y, p.z, cx, cy, scale);
+      if (idx === 0) ctx.moveTo(pr.x, pr.y); else ctx.lineTo(pr.x, pr.y);
+    });
+    ctx.closePath();
+    ctx.stroke();
+  } else if (visual === 'prism') {
+    // Divergent -> Convergent 3D Double-Cone / Prism
+    pts.push({ x: -1.7, y: 0, z: 0, label: nodes[0] || 'Problem', main: true });
+    pts.push({ x: 1.7, y: 0, z: 0, label: nodes[nodes.length-1] || 'Solution', main: true });
+    const mid = nodes.slice(1, -1);
+    mid.forEach((lbl, i) => {
+      const ang = (i / Math.max(1, mid.length)) * Math.PI * 2;
+      pts.push({ x: 0, y: Math.cos(ang) * 1.2, z: Math.sin(ang) * 1.2, label: lbl });
+    });
+    const pStart = project(pts[0].x, pts[0].y, pts[0].z, cx, cy, scale);
+    const pEnd = project(pts[1].x, pts[1].y, pts[1].z, cx, cy, scale);
+    for (let i = 2; i < pts.length; i++) {
+      const pm = project(pts[i].x, pts[i].y, pts[i].z, cx, cy, scale);
+      ctx.strokeStyle = MODULE_DATA.accent;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(pStart.x, pStart.y); ctx.lineTo(pm.x, pm.y); ctx.stroke();
+      ctx.strokeStyle = MODULE_DATA.accent2;
+      ctx.beginPath(); ctx.moveTo(pm.x, pm.y); ctx.lineTo(pEnd.x, pEnd.y); ctx.stroke();
+    }
+  } else if (visual === 'cube') {
+    // Modular 3D Exploded Block / CAD Orthographic Cube
+    const s = 0.85 + Math.sin(t * 0.0015) * 0.14;
+    const verts = [
+      [-s,-s,-s],[s,-s,-s],[s,s,-s],[-s,s,-s],
+      [-s,-s,s],[s,-s,s],[s,s,s],[-s,s,s]
+    ];
+    const edges = [
+      [0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]
+    ];
+    const projV = verts.map(v => project(v[0], v[1], v[2], cx, cy, scale));
+    ctx.strokeStyle = MODULE_DATA.accent;
+    ctx.lineWidth = 2;
+    edges.forEach(([a, b]) => {
+      ctx.beginPath(); ctx.moveTo(projV[a].x, projV[a].y); ctx.lineTo(projV[b].x, projV[b].y); ctx.stroke();
+    });
+    nodes.forEach((lbl, i) => {
+      const v = verts[i % verts.length];
+      pts.push({ x: v[0] * 1.15, y: v[1] * 1.15, z: v[2] * 1.15, label: lbl, main: i === 0 });
+    });
+  } else {
+    // Orbital / Atom / Network System
+    pts.push({ x: 0, y: 0, z: 0, label: nodes[0], main: true });
+    for (let i = 1; i < nodes.length; i++) {
+      const ang = ((i - 1) / Math.max(1, nodes.length - 1)) * Math.PI * 2 + t * 0.0004;
+      const elev = ((i % 3) - 1) * 0.65;
+      pts.push({ x: Math.cos(ang) * 1.5, y: elev, z: Math.sin(ang) * 1.5, label: nodes[i] });
+    }
+    const cProj = project(0, 0, 0, cx, cy, scale);
+    for (let i = 1; i < pts.length; i++) {
+      const pr = project(pts[i].x, pts[i].y, pts[i].z, cx, cy, scale);
+      ctx.strokeStyle = 'rgba(148,163,184,0.45)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(cProj.x, cProj.y); ctx.lineTo(pr.x, pr.y); ctx.stroke();
+    }
+  }
+
+  // Sort back-to-front and render 3D spheres + floating labels
+  const projected = pts.map(p => ({ ...p, pr: project(p.x, p.y, p.z, cx, cy, scale) }))
+                       .sort((a, b) => b.pr.z - a.pr.z);
+
+  projected.forEach(p => {
+    const r = (p.main ? 18 : 11) * p.pr.d;
+    const grad = ctx.createRadialGradient(p.pr.x - r*0.3, p.pr.y - r*0.3, 1, p.pr.x, p.pr.y, r);
+    grad.addColorStop(0, '#ffffff');
+    grad.addColorStop(0.4, p.main ? MODULE_DATA.accent : MODULE_DATA.accent2);
+    grad.addColorStop(1, 'rgba(15,23,42,0.85)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(p.pr.x, p.pr.y, Math.max(4, r), 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.font = `${p.main ? '700 13px' : '600 11.5px'} Inter, sans-serif`;
+    ctx.fillStyle = '#f8fafc';
+    ctx.textAlign = 'center';
+    ctx.fillText(p.label, p.pr.x, p.pr.y - r - 8);
+  });
+}
+
+// ===== VOICE NARRATION ENGINE (CLEAN VOICE ONLY — ZERO BACKGROUND NOISE) =====
+function stopVoice() {
+  if (synth) synth.cancel();
+  activeUtterance = null;
+}
+
+function speakScene(idx) {
+  stopVoice();
+  speechFinished = false;
+  const scene = MODULE_DATA.scenes[idx];
+  if (!voiceEnabled || !synth) {
+    return;
+  }
+  const utter = new SpeechSynthesisUtterance(scene.narration);
+  utter.rate = playbackRate;
+  utter.pitch = 1.0;
+  utter.volume = 1.0;
+  const voices = synth.getVoices();
+  const preferred = voices.find(v => /en(-|_)(GB|US|IN)/i.test(v.lang) && /natural|google|samantha|daniel|aria/i.test(v.name))
+                 || voices.find(v => /^en/i.test(v.lang));
+  if (preferred) utter.voice = preferred;
+  utter.onend = () => {
+    speechFinished = true;
+    if (isPlaying && modes[modeIdx] === 'Documentary') {
+      if (currentScene < MODULE_DATA.scenes.length - 1) {
+        goToScene(currentScene + 1, true);
+      } else {
+        isPlaying = false;
+        updatePlayUI();
+      }
+    }
+  };
+  activeUtterance = utter;
+  synth.speak(utter);
+}
+
+// ===== SCENE NAVIGATION & TIMELINE =====
+function totalDuration() {
+  return MODULE_DATA.scenes.reduce((s, sc) => s + sc.duration, 0);
+}
+function elapsedBefore(idx) {
+  let s = 0;
+  for (let i = 0; i < idx; i++) s += MODULE_DATA.scenes[i].duration;
+  return s;
+}
+function fmtTime(sec) {
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60);
+  return String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
+}
+
+function goToScene(idx, autoSpeak = false) {
+  currentScene = Math.max(0, Math.min(MODULE_DATA.scenes.length - 1, idx));
+  sceneElapsed = 0;
+  const sc = MODULE_DATA.scenes[currentScene];
+  document.getElementById('scene-tag').textContent = `SCENE ${String(currentScene + 1).padStart(2, '0')} / ${String(MODULE_DATA.scenes.length).padStart(2, '0')}`;
+  document.getElementById('scene-title').textContent = sc.title;
+  document.getElementById('scene-subtitle').textContent = sc.summary;
+  document.getElementById('key-metrics').innerHTML = (sc.chips || []).map(c =>
+    `<div class="metric-chip"><strong>${c.k}:</strong> ${c.v}</div>`
+  ).join('');
+  document.getElementById('subtitle-text').textContent = sc.narration;
+  document.getElementById('subtitle-box').style.opacity = ccEnabled ? '1' : '0';
+
+  // Update dots & transcript active state
+  document.querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('active', i === currentScene));
+  document.querySelectorAll('.transcript-item').forEach((el, i) => el.classList.toggle('active', i === currentScene));
+  renderNotes();
+  location.hash = `scene-${currentScene + 1}`;
+
+  if (autoSpeak || isPlaying) speakScene(currentScene);
+  else stopVoice();
+}
+
+function updatePlayUI() {
+  const b = document.getElementById('btn-play');
+  b.textContent = isPlaying ? 'Pause' : 'Play';
+  b.classList.toggle('active', isPlaying);
+}
+
+function togglePlay() {
+  isPlaying = !isPlaying;
+  updatePlayUI();
+  if (isPlaying) {
+    speakScene(currentScene);
+  } else {
+    stopVoice();
+  }
+}
+
+// ===== MAIN LOOP =====
+function tick(now) {
+  const dt = Math.min(0.1, (now - lastFrameTime) / 1000);
+  lastFrameTime = now;
+  draw3DScene(now);
+
+  const sc = MODULE_DATA.scenes[currentScene];
+  if (isPlaying) {
+    sceneElapsed += dt * playbackRate;
+    // Fallback auto-advance if voice is muted or speechSynthesis unavailable
+    if ((!voiceEnabled || !synth) && modes[modeIdx] === 'Documentary' && sceneElapsed >= sc.duration) {
+      if (currentScene < MODULE_DATA.scenes.length - 1) goToScene(currentScene + 1, true);
+      else { isPlaying = false; updatePlayUI(); }
+    }
+  }
+
+  const tot = totalDuration();
+  const cur = Math.min(tot, elapsedBefore(currentScene) + Math.min(sceneElapsed, sc.duration));
+  document.getElementById('time-cur').textContent = fmtTime(cur);
+  document.getElementById('time-tot').textContent = fmtTime(tot);
+  document.getElementById('timeline-fill').style.width = `${(cur / tot) * 100}%`;
+
+  requestAnimationFrame(tick);
+}
+
+// ===== DRAWERS, SOLVED QUESTIONS & INTERACTIVE LAB =====
+function closeDrawers() {
+  document.querySelectorAll('.drawer').forEach(d => d.classList.remove('open'));
+}
+function toggleDrawer(id) {
+  const el = document.getElementById(id);
+  const wasOpen = el.classList.contains('open');
+  closeDrawers();
+  if (!wasOpen) el.classList.add('open');
+}
+
+function renderLab() {
+  const container = document.getElementById('lab-content');
+  let html = '';
+  if (MODULE_DATA.lab) {
+    html += `<div class="sim-box">
+      <h4 style="color:var(--accent); margin-bottom:6px;">${MODULE_DATA.lab.title}</h4>
+      <p style="font-size:12.5px; color:#cbd5e1; margin-bottom:8px;">${MODULE_DATA.lab.desc}</p>
+      ${MODULE_DATA.lab.sliders.map(s => `
+        <div class="sim-row">
+          <label><span>${s.label}</span><strong id="val-${s.id}">${s.val} ${s.unit}</strong></label>
+          <input type="range" id="rng-${s.id}" min="${s.min}" max="${s.max}" step="${s.step}" value="${s.val}" oninput="updateLabSim()">
+        </div>
+      `).join('')}
+      <div class="sim-result" id="sim-output"></div>
+    </div>`;
+  }
+  html += `<h4 style="color:#f8fafc; margin:12px 0 8px;">Solved Questions &amp; Case Studies from PDF</h4>`;
+  html += MODULE_DATA.solvedQuestions.map((q, i) => `
+    <div class="qa-card">
+      <h4>Q${i+1}. ${q.q}</h4>
+      <p>${q.a}</p>
+      ${q.points ? `<ul>${q.points.map(p => `<li>${p}</li>`).join('')}</ul>` : ''}
+    </div>
+  `).join('');
+  container.innerHTML = html;
+  updateLabSim();
+}
+
+function updateLabSim() {
+  if (!MODULE_DATA.lab) return;
+  const vals = {};
+  MODULE_DATA.lab.sliders.forEach(s => {
+    const v = parseFloat(document.getElementById(`rng-${s.id}`).value);
+    vals[s.id] = v;
+    document.getElementById(`val-${s.id}`).textContent = `${v} ${s.unit}`;
+  });
+  const out = document.getElementById('sim-output');
+  const t = MODULE_DATA.lab.type;
+  if (t === 'lifting') {
+    const force = vals.mass * 9.8;
+    const work = force * vals.height;
+    const power = work / vals.time;
+    out.innerHTML = `Force = ${force.toFixed(1)} N<br>Work = ${work.toFixed(1)} J<br>Required Power = ${power.toFixed(2)} Watts`;
+  } else if (t === 'value') {
+    const valRatio = vals.func / vals.cost;
+    const verdict = valRatio >= 1.5 ? 'High Value Design' : (valRatio >= 1.0 ? 'Balanced Value' : 'Needs Value Engineering');
+    out.innerHTML = `Value (Function / Cost) = ${valRatio.toFixed(2)}<br>Status: ${verdict}`;
+  } else if (t === 'cost') {
+    const total = vals.labor + vals.mat + vals.overhead;
+    const profit = vals.price - total;
+    const margin = (profit / vals.price) * 100;
+    out.innerHTML = `Unit Cost (L+M+O) = ₹${total.toFixed(0)}<br>Profit / Unit = ₹${profit.toFixed(0)} (${margin.toFixed(1)}% margin)`;
+  } else if (t === 'ladder') {
+    const score = (vals.safety * 0.45 + vals.portability * 0.30 + vals.economy * 0.25);
+    out.innerHTML = `Weighted Objective Score = ${score.toFixed(1)} / 100<br>Dominant Priority: ${vals.safety >= vals.portability ? 'Safety & Stability' : 'Portability'}`;
+  } else if (t === 'dt') {
+    const totalIdeas = Math.round(vals.div * 4);
+    const selected = Math.max(1, Math.round(totalIdeas * (vals.conv / 100)));
+    out.innerHTML = `Divergent Ideas Generated: ${totalIdeas}<br>Convergent Viable Prototypes: ${selected}`;
+  } else if (t === 'trl') {
+    const stages = ['','Basic Principles','Concept Formulated','Proof of Concept','Lab Validation','Relevant Env Validation','System Demo','Operational Prototype','Qualified System','Full Commercial Deployment'];
+    out.innerHTML = `TRL ${vals.trl}: ${stages[vals.trl]}<br>Readiness Phase: ${vals.trl<=3?'Ideation & PoC':vals.trl<=6?'Alpha/Beta Prototyping':'Pilot & Production'}`;
+  }
+}
+
+function renderTranscript(filter = '') {
+  const list = document.getElementById('transcript-list');
+  const q = filter.toLowerCase();
+  let tAcc = 0;
+  list.innerHTML = MODULE_DATA.scenes.map((sc, i) => {
+    const ts = fmtTime(tAcc);
+    tAcc += sc.duration;
+    if (q && !sc.title.toLowerCase().includes(q) && !sc.narration.toLowerCase().includes(q)) return '';
+    return `<div class="transcript-item ${i===currentScene?'active':''}" onclick="goToScene(${i}, isPlaying)">
+      <div style="font-size:11px; color:var(--accent); font-family:var(--font-mono);">${ts} &bull; SCENE ${i+1}: ${sc.title}</div>
+      <div style="font-size:13px; color:#e2e8f0; margin-top:4px;">${sc.narration}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderNotes() {
+  const sc = MODULE_DATA.scenes[currentScene];
+  document.getElementById('notes-content').innerHTML = `
+    <div class="qa-card">
+      <h4>Current Scene Presenter Notes</h4>
+      <p>${sc.notes}</p>
+    </div>
+    <div class="qa-card">
+      <h4>Source &amp; Syllabus References</h4>
+      <ul>${MODULE_DATA.references.map(r => `<li>${r}</li>`).join('')}</ul>
+    </div>
+    <div class="qa-card">
+      <h4>Keyboard Shortcuts</h4>
+      <p>Space: Play/Pause &bull; Left/Right: Prev/Next Scene &bull; V: Voice &bull; C: Subtitles &bull; T: Transcript &bull; N: Notes &bull; O: Overview &bull; F: Fullscreen &bull; B: Blackout &bull; R: Restart</p>
+    </div>
+  `;
+}
+
+function renderOverview() {
+  document.getElementById('overview-list').innerHTML = MODULE_DATA.scenes.map((sc, i) => `
+    <div class="transcript-item ${i===currentScene?'active':''}" onclick="goToScene(${i}, isPlaying); closeDrawers();">
+      <div style="font-size:12px; font-weight:700; color:var(--accent);">Scene ${i+1}: ${sc.title}</div>
+      <div style="font-size:12.5px; color:#cbd5e1; margin-top:3px;">${sc.summary}</div>
+    </div>
+  `).join('');
+}
+
+function downloadTranscript(format) {
+  let content = '', mime = 'text/plain', ext = format;
+  let tAcc = 0;
+  function srtTime(sec) {
+    const h = String(Math.floor(sec/3600)).padStart(2,'0');
+    const m = String(Math.floor((sec%3600)/60)).padStart(2,'0');
+    const s = String(Math.floor(sec%60)).padStart(2,'0');
+    return `${h}:${m}:${s},000`;
+  }
+  if (format === 'txt') {
+    content = `${MODULE_DATA.title}\nPrepared by: Jane Rose NF,Asst Pro CSE\n\n` +
+      MODULE_DATA.scenes.map((sc, i) => `Scene ${i+1}: ${sc.title}\n${sc.narration}\n`).join('\n');
+  } else if (format === 'srt') {
+    content = MODULE_DATA.scenes.map((sc, i) => {
+      const start = srtTime(tAcc); tAcc += sc.duration; const end = srtTime(tAcc);
+      return `${i+1}\n${start} --> ${end}\n${sc.narration}\n`;
+    }).join('\n');
+  } else {
+    content = 'WEBVTT\n\n' + MODULE_DATA.scenes.map((sc, i) => {
+      const start = srtTime(tAcc).replace(',', '.'); tAcc += sc.duration; const end = srtTime(tAcc).replace(',', '.');
+      return `${start} --> ${end}\n${sc.narration}\n`;
+    }).join('\n');
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([content], { type: mime }));
+  a.download = `${MODULE_DATA.slug}_transcript.${ext}`;
+  a.click();
+}
+
+// ===== WIRE CONTROLS =====
+document.getElementById('chapter-dots').innerHTML = MODULE_DATA.scenes.map((s, i) =>
+  `<button class="dot" title="Scene ${i+1}: ${s.title}" onclick="goToScene(${i}, isPlaying)"></button>`
+).join('');
+
+document.getElementById('btn-start-video').onclick = () => {
+  document.getElementById('start-overlay').style.display = 'none';
+  isPlaying = true;
+  updatePlayUI();
+  goToScene(0, true);
+};
+document.getElementById('btn-play').onclick = togglePlay;
+document.getElementById('btn-prev').onclick = () => goToScene(currentScene - 1, isPlaying);
+document.getElementById('btn-next').onclick = () => goToScene(currentScene + 1, isPlaying);
+document.getElementById('btn-restart').onclick = () => goToScene(currentScene, isPlaying);
+document.getElementById('btn-voice').onclick = () => {
+  voiceEnabled = !voiceEnabled;
+  const b = document.getElementById('btn-voice');
+  b.textContent = `Voice: ${voiceEnabled ? 'ON' : 'OFF'} (V)`;
+  b.classList.toggle('active', voiceEnabled);
+  if (!voiceEnabled) stopVoice(); else if (isPlaying) speakScene(currentScene);
+};
+document.getElementById('btn-cc').onclick = () => {
+  ccEnabled = !ccEnabled;
+  const b = document.getElementById('btn-cc');
+  b.textContent = `CC: ${ccEnabled ? 'ON' : 'OFF'} (C)`;
+  b.classList.toggle('active', ccEnabled);
+  document.getElementById('subtitle-box').style.opacity = ccEnabled ? '1' : '0';
+};
+document.getElementById('sel-speed').onchange = e => {
+  playbackRate = parseFloat(e.target.value);
+  if (isPlaying && voiceEnabled) speakScene(currentScene);
+};
+document.getElementById('btn-mode').onclick = () => {
+  modeIdx = (modeIdx + 1) % modes.length;
+  document.getElementById('btn-mode').textContent = `Mode: ${modes[modeIdx]}`;
+  if (modes[modeIdx] === 'Presenter') toggleDrawer('drawer-notes');
+};
+document.getElementById('btn-lab').onclick = () => toggleDrawer('drawer-lab');
+document.getElementById('btn-transcript').onclick = () => toggleDrawer('drawer-transcript');
+document.getElementById('btn-notes').onclick = () => toggleDrawer('drawer-notes');
+document.getElementById('btn-overview').onclick = () => toggleDrawer('drawer-overview');
+document.getElementById('btn-fs').onclick = () => {
+  if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(()=>{});
+  else document.exitFullscreen().catch(()=>{});
+};
+document.getElementById('transcript-search').oninput = e => renderTranscript(e.target.value);
+document.getElementById('timeline-bar').onclick = e => {
+  const rect = e.currentTarget.getBoundingClientRect();
+  const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+  const targetSec = ratio * totalDuration();
+  let acc = 0;
+  for (let i = 0; i < MODULE_DATA.scenes.length; i++) {
+    if (targetSec <= acc + MODULE_DATA.scenes[i].duration || i === MODULE_DATA.scenes.length - 1) {
+      goToScene(i, isPlaying);
+      break;
+    }
+    acc += MODULE_DATA.scenes[i].duration;
+  }
+};
+
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  const k = e.key.toLowerCase();
+  if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
+  else if (e.key === 'ArrowRight') goToScene(currentScene + 1, isPlaying);
+  else if (e.key === 'ArrowLeft') goToScene(currentScene - 1, isPlaying);
+  else if (k === 'v') document.getElementById('btn-voice').click();
+  else if (k === 'c') document.getElementById('btn-cc').click();
+  else if (k === 't') toggleDrawer('drawer-transcript');
+  else if (k === 'n') toggleDrawer('drawer-notes');
+  else if (k === 'o') toggleDrawer('drawer-overview');
+  else if (k === 'f') document.getElementById('btn-fs').click();
+  else if (k === 'r') goToScene(currentScene, isPlaying);
+  else if (k === 'b') document.getElementById('blackout').classList.toggle('on');
+  else if (e.key === 'Escape') { closeDrawers(); document.getElementById('blackout').classList.remove('on'); }
+});
+
+// Init
+renderLab();
+renderTranscript();
+renderOverview();
+const hashMatch = location.hash.match(/scene-(\d+)/);
+goToScene(hashMatch ? parseInt(hashMatch[1], 10) - 1 : 0, false);
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

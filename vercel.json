@@ -1,0 +1,29 @@
+{
+  "cleanUrls": true,
+  "rewrites": [
+    {
+      "source": "/syllabus",
+      "destination": "/Design-Thinking-and-Product-Development-Group-A-B.html"
+    },
+    {
+      "source": "/mod1",
+      "destination": "/EST200_M1_Ktunotes_in.html"
+    },
+    {
+      "source": "/mod2",
+      "destination": "/EST200_M2_Ktunotes_in.html"
+    },
+    {
+      "source": "/mod3",
+      "destination": "/EST200_M3_Ktunotes_in.html"
+    },
+    {
+      "source": "/mod4",
+      "destination": "/EST200_M4_Ktunotes_in.html"
+    },
+    {
+      "source": "/mod5",
+      "destination": "/EST200_M5_Ktunotes_in.html"
+    }
+  ]
+}

@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Design Thinking Recap — EST200 Modules 1–5 &amp; GXEST605 Syllabus</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel: rgba(12, 18, 32, 0.88);
+      --border: rgba(148, 163, 184, 0.22);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent2: #a78bfa;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 15% 10%, rgba(56, 189, 248, 0.14), transparent 45%),
+        radial-gradient(circle at 85% 15%, rgba(251, 113, 133, 0.12), transparent 45%),
+        radial-gradient(circle at 50% 80%, rgba(167, 139, 250, 0.10), transparent 50%),
+        var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      padding-bottom: 64px;
+    }
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 48px 24px 36px;
+    }
+    .eyebrow {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: var(--accent);
+      margin-bottom: 16px;
+    }
+    h1 {
+      font-size: clamp(28px, 4vw, 44px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      margin-bottom: 12px;
+    }
+    .subtitle {
+      max-width: 720px;
+      font-size: 15.5px;
+      line-height: 1.6;
+      color: var(--muted);
+      margin-bottom: 36px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 20px;
+    }
+    .card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      backdrop-filter: blur(12px);
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .card:hover {
+      transform: translateY(-3px);
+      border-color: var(--card-accent, var(--accent));
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+    }
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      color: var(--card-accent, var(--accent));
+    }
+    .tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .card h2 {
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 10px;
+      line-height: 1.3;
+    }
+    .card p {
+      font-size: 13.5px;
+      line-height: 1.6;
+      color: #cbd5e1;
+      margin-bottom: 20px;
+    }
+    .launch-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      padding: 11px 16px;
+      border-radius: 10px;
+      text-decoration: none;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #050810;
+      background: var(--card-accent, var(--accent));
+      transition: opacity 0.2s ease;
+    }
+    .launch-btn:hover { opacity: 0.9; }
+    #prof-footer {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 34px;
+      z-index: 40;
+      background: rgba(4, 7, 15, 0.96);
+      border-top: 1px solid rgba(148, 163, 184, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      font-size: 12px;
+      color: #cbd5e1;
+      letter-spacing: 0.03em;
+    }
+    #prof-footer .prof-name { font-weight: 700; color: var(--accent); }
+    #prof-footer .audio-badge { font-size: 11px; color: var(--muted); }
+    @media (max-width: 640px) {
+      #prof-footer .audio-badge { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <span class="eyebrow">KTU &bull; EST200 &amp; GXEST605 &bull; DESIGN THINKING RECAP</span>
+    <h1>Design Thinking &amp; Product Development</h1>
+    <p class="subtitle">
+      Interactive 3D narrated presentations, simulators, searchable transcripts, and solved university questions covering the GXEST605 S6 Syllabus and EST200 Modules 1 through 5.
+    </p>
+
+    <section class="grid" aria-label="Course Syllabus and Modules">
+      <article class="card" style="--card-accent: #fb7185;">
+        <div>
+          <div class="card-top">
+            <span class="badge">GXEST605 &bull; SYLLABUS</span>
+            <span class="tag">S6 Group A &amp; B</span>
+          </div>
+          <h2>Course Roadmap &amp; Syllabus</h2>
+          <p>HCD, Inclusivity, Sustainability, TRL 1–9, Empathize/Define/Ideate, PoC, Detailed Design (SRD/DFMEA), Alpha/Beta Prototypes, Pilot Build &amp; CO-PO Mapping.</p>
+        </div>
+        <a class="launch-btn" href="Design-Thinking-and-Product-Development-Group-A-B.html">Launch Syllabus Presentation</a>
+      </article>
+
+      <article class="card" style="--card-accent: #38bdf8;">
+        <div>
+          <div class="card-top">
+            <span class="badge">EST200 &bull; MODULE 1</span>
+            <span class="tag">5 Scenes + Lab</span>
+          </div>
+          <h2>Fundamentals of Design Engineering</h2>
+          <p>Objectives, Objective Trees, Constraints, Functions &amp; Means, Same Function Different Forms, Design Levels, 8-Step Process, and Solved Product Questions.</p>
+        </div>
+        <a class="launch-btn" href="EST200_M1_Ktunotes_in.html">Launch Module 1</a>
+      </article>
+
+      <article class="card" style="--card-accent: #a78bfa;">
+        <div>
+          <div class="card-top">
+            <span class="badge">EST200 &bull; MODULE 2</span>
+            <span class="tag">4 Scenes + Lab</span>
+          </div>
+          <h2>Design Thinking Process</h2>
+          <p>Non-Linear 5 Stages (Empathize, Define, Ideate, Prototype, Test), Empathy Maps, POV, Divergent vs Convergent Thinking, and Solved College Bag Case Study.</p>
+        </div>
+        <a class="launch-btn" href="EST200_M2_Ktunotes_in.html">Launch Module 2</a>
+      </article>
+
+      <article class="card" style="--card-accent: #34d399;">
+        <div>
+          <div class="card-top">
+            <span class="badge">EST200 &bull; MODULE 3</span>
+            <span class="tag">4 Scenes + Lab</span>
+          </div>
+          <h2>Communication, Modeling &amp; Prototyping</h2>
+          <p>Graphical, Oral &amp; Written Design Communication, Mathematical Modeling, Dimensions &amp; Units, Rapid Prototyping, and Solved Lifting &amp; Thermo Flask Questions.</p>
+        </div>
+        <a class="launch-btn" href="EST200_M3_Ktunotes_in.html">Launch Module 3</a>
+      </article>
+
+      <article class="card" style="--card-accent: #fbbf24;">
+        <div>
+          <div class="card-top">
+            <span class="badge">EST200 &bull; MODULE 4</span>
+            <span class="tag">5 Scenes + Lab</span>
+          </div>
+          <h2>Modern Design Engineering Concepts</h2>
+          <p>Problem &amp; Project-Based Learning, Modular &amp; Life Cycle Design, Ergonomics, Aesthetics, Biomimicry, Value/Concurrent/Reverse Engineering + Solved Questions.</p>
+        </div>
+        <a class="launch-btn" href="EST200_M4_Ktunotes_in.html">Launch Module 4</a>
+      </article>
+
+      <article class="card" style="--card-accent: #2dd4bf;">
+        <div>
+          <div class="card-top">
+            <span class="badge">EST200 &bull; MODULE 5</span>
+            <span class="tag">5 Scenes + Lab</span>
+          </div>
+          <h2>Expediency, Economics &amp; Environment</h2>
+          <p>DFM, DFA, Reliability, Maintainability, Sustainability &amp; LCA, Cost Estimation (BOM), Design Rights, Engineering Ethics, and Solved Sample Questions.</p>
+        </div>
+        <a class="launch-btn" href="EST200_M5_Ktunotes_in.html">Launch Module 5</a>
+      </article>
+    </section>
+  </main>
+
+  <footer id="prof-footer">
+    <span class="prof-name">Jane Rose NF,Asst Pro CSE</span>
+    <span class="audio-badge">Design Thinking Recap &bull; EST200 Modules 1–5 &amp; GXEST605 Syllabus</span>
+  </footer>
+</body>
+</html>
